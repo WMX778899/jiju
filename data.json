@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-10T07:27:16.217Z",
+  "updatedAt": "2026-12-01T03:02:39.334Z",
   "entries": [
     {
       "id": "mslcnjhsw5476c",
@@ -324,6 +324,14 @@
       "status": "want_to_watch",
       "rating": 0,
       "createdAt": "2026-11-10T07:27:15.564Z"
+    },
+    {
+      "id": "mx4436xan19gto",
+      "title": "光阴之外",
+      "type": "anime",
+      "status": "want_to_watch",
+      "rating": 0,
+      "createdAt": "2026-12-01T03:02:39.310Z"
     }
   ]
 }
