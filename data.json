@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T00:42:41.277Z",
+  "updatedAt": "2026-12-15T03:34:12.146Z",
   "entries": [
     {
       "id": "mslcnjhsw5476c",
@@ -331,6 +331,14 @@
       "status": "want_to_watch",
       "rating": 0,
       "createdAt": "2026-12-06T00:42:13.963Z"
+    },
+    {
+      "id": "mxo5doqymrwxgg",
+      "title": "让子弹飞",
+      "type": "movie",
+      "status": "want_to_watch",
+      "rating": 0,
+      "createdAt": "2026-12-15T03:34:12.106Z"
     }
   ]
 }
