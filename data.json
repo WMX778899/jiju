@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-15T03:34:12.146Z",
+  "updatedAt": "2026-12-19T00:31:20.786Z",
   "entries": [
     {
       "id": "mslcnjhsw5476c",
@@ -339,6 +339,14 @@
       "status": "want_to_watch",
       "rating": 0,
       "createdAt": "2026-12-15T03:34:12.106Z"
+    },
+    {
+      "id": "mxtolxvdqvd4tq",
+      "title": "约会大作战",
+      "type": "anime",
+      "status": "want_to_watch",
+      "rating": 0,
+      "createdAt": "2026-12-19T00:31:20.761Z"
     }
   ]
 }
