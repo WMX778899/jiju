@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-20T04:30:02.113Z",
+  "updatedAt": "2026-12-20T15:23:40.946Z",
   "entries": [
     {
       "id": "mslcnjhsw5476c",
@@ -329,6 +329,14 @@
       "status": "want_to_watch",
       "rating": 0,
       "createdAt": "2026-12-19T00:31:20.761Z"
+    },
+    {
+      "id": "mxvzxce9o6unbb",
+      "title": "野良神",
+      "type": "anime",
+      "status": "want_to_watch",
+      "rating": 0,
+      "createdAt": "2026-12-20T15:23:40.929Z"
     }
   ]
 }
