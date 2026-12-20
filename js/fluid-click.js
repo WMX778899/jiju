@@ -1,12 +1,12 @@
 /**
  * AniList 点击流体效果（线框流体）
  * ------------------------------------------------------------
- * 点击内容时，流体沿着内容原本就有的圆角线框向外延伸：
+ * 点击内容时，流体沿着内容原本就有的圆角线框向外延伸（细线、低亮度，不抢内容）：
  *   · 从离点击点最近的线框位置「滴落」，一分为二，沿边框顺、逆时针同时流动
- *   · 流头拖一条渐细的液态尾迹（白青 → 青 → 蓝 → 紫 → 粉），线带宽轻微起伏
- *   · 两股在对侧汇合时闪一下，随后整圈线框像水面一样起伏着泛光、淡出
+ *   · 流头拖一条渐细的液态尾迹（白青 → 青 → 蓝 → 紫 → 粉），线宽微微起伏
+ *   · 两股在对侧汇合后，整圈线框轻轻起伏着淡出
  *   · 被点元素外若还有带线框的容器（弹窗 / 顶栏 / 统计项外框…），
- *     外圈会接着从点击位置再流一圈 —— 顺着原有布局的线框逐层延伸
+ *     外圈会接着从点击位置再流一圈（比内圈更轻）—— 顺着原有布局的线框逐层延伸
  *
  * 路径直接取元素 getBoundingClientRect() + 计算后的 border-radius，不改任何布局；
  * 配色读 CSS 变量：内容页（body.theme-blue）用 --holo-1..4 虹彩，
@@ -351,8 +351,8 @@
     for (var i = 0; i < frames.length; i++) {
       var path = frames[i].path;
       var L = path.total;
-      // 无论线框大小，走完半圈约 0.4~0.8 秒：小的利落，大的从容
-      var tMeet = Math.max(360, Math.min(780, L / 1.55));
+      // 无论线框大小，走完半圈约 0.3~0.7 秒：小的利落，大的从容
+      var tMeet = Math.max(320, Math.min(680, L / 1.7));
       var tail = Math.min(Math.max(70, L * 0.28), 250, L * 0.45);
       flows.push({
         path: path,
@@ -361,13 +361,14 @@
         tail: tail,
         v: (L / 2) / tMeet,
         delay: delay,
+        tone: i === 0 ? 1 : 0.7,   // 外圈比内圈更轻，逐层递减
       });
-      delay += tMeet + 140;
+      delay += tMeet + 110;
     }
 
     var limit = this.lowPower ? 2 : 4;
     if (this.items.length >= limit) this.items.shift();
-    this.items.push({ x: x, y: y, born: now, life: delay + 420, flows: flows });
+    this.items.push({ x: x, y: y, born: now, life: delay + 350, flows: flows });
     this.start();
   };
 
@@ -408,16 +409,16 @@
     ctx.restore();
   };
 
-  // 单层线框：前段（两股流头绕框而行）→ 后段（汇合闪点 + 整圈波动泛光）
+  // 单层线框：前段（两股流头绕框而行）→ 后段（汇合点微光 + 整圈波动淡出）
   FluidClickEffect.prototype.drawFlow = function (ctx, flow, age) {
     var t = age - flow.delay;
     if (t < 0) return;
-    var FADE = 560;
+    var FADE = 460;
     if (t >= flow.tMeet + FADE) return;
 
     var pal = this.palette;
     var path = flow.path;
-    var L = path.total;
+    var tone = flow.tone;
     var s0 = flow.s0;
 
     if (t < flow.tMeet) {
@@ -426,17 +427,17 @@
       var tailLen = Math.max(10, flow.tail * (1 - Math.exp(-t / 150)));
       for (var d = 0; d < 2; d++) {
         var dir = d === 0 ? 1 : -1;
-        this.drawStreamer(ctx, path, s0 + dir * travel, dir, tailLen, t);
+        this.drawStreamer(ctx, path, s0 + dir * travel, dir, tailLen, t, tone);
       }
-      // 滴落点起光：刚点击的 200ms 内，起点处亮一下
-      if (t < 200) {
-        var q0 = t / 200;
+      // 滴落点微光：刚点击的 140ms 内，起点处轻轻亮一下
+      if (t < 140) {
+        var q0 = t / 140;
         var f0 = 1 - q0;
         var p0 = pointAt(path, s0);
-        var rr0 = 10 + 24 * easeOutCubic(q0);
+        var rr0 = 6 + 14 * easeOutCubic(q0);
         var gg = ctx.createRadialGradient(p0[0], p0[1], 0, p0[0], p0[1], rr0);
-        gg.addColorStop(0, 'rgba(255,255,255,' + (0.85 * f0 * f0).toFixed(3) + ')');
-        gg.addColorStop(0.4, rgba(pal[0], 0.5 * f0 * f0));
+        gg.addColorStop(0, 'rgba(255,255,255,' + (0.4 * tone * f0 * f0).toFixed(3) + ')');
+        gg.addColorStop(0.4, rgba(pal[0], 0.22 * tone * f0 * f0));
         gg.addColorStop(1, rgba(pal[0], 0));
         ctx.fillStyle = gg;
         ctx.beginPath();
@@ -446,23 +447,20 @@
       return;
     }
 
-    // —— 两股在对侧汇合之后 ——
+    // —— 两股在对侧汇合之后：整圈线框轻轻起伏着淡出 ——
     var q = (t - flow.tMeet) / FADE;
     var fade = Math.pow(1 - q, 1.35);
-    this.drawLoop(ctx, path, t - flow.tMeet, fade);
-    // 「延伸」：两股合成一股，接着沿整圈线框再绕行大半圈，边流边淡出
-    var sSweep = s0 + L / 2 + L * 0.82 * q;
-    this.drawStreamer(ctx, path, sSweep, 1, flow.tail * (1 - 0.35 * q), t, fade);
+    this.drawLoop(ctx, path, t - flow.tMeet, fade * tone);
 
-    // 汇合点闪光
-    if (q < 0.45) {
-      var mq = q / 0.45;
+    // 汇合点一点微光
+    if (q < 0.35) {
+      var mq = q / 0.35;
       var mf = 1 - mq;
-      var mp = pointAt(path, s0 + L / 2);
-      var mr = 12 + 28 * easeOutCubic(mq);
+      var mp = pointAt(path, s0 + path.total / 2);
+      var mr = 8 + 14 * easeOutCubic(mq);
       var mg = ctx.createRadialGradient(mp[0], mp[1], 0, mp[0], mp[1], mr);
-      mg.addColorStop(0, 'rgba(255,255,255,' + (0.9 * mf * mf).toFixed(3) + ')');
-      mg.addColorStop(0.45, rgba(pal[3], 0.45 * mf * mf));
+      mg.addColorStop(0, 'rgba(255,255,255,' + (0.45 * tone * mf * mf).toFixed(3) + ')');
+      mg.addColorStop(0.45, rgba(pal[3], 0.22 * tone * mf * mf));
       mg.addColorStop(1, rgba(pal[3], 0));
       ctx.fillStyle = mg;
       ctx.beginPath();
@@ -486,58 +484,29 @@
       var fm = (fa + fb) / 2;
       var sA = sHead - dir * tailLen * fa;
       var sB = sHead - dir * tailLen * fb;
-      // 线宽：流头最粗，向尾梢收细；再叠一点随流动前进的鼓胀，像液体在管里走
-      var width = 3.0 * Math.pow(1 - fm, 1.15) + 0.35;
-      width *= 1 + 0.2 * Math.sin(fm * 16 - t * 0.016 + sHead * 0.012);
-      var alpha = Math.pow(1 - fm, 0.8) * alphaMul;
+      // 线宽：流头略粗，向尾梢收细；再叠一点随流动前进的起伏，像液体在管里走
+      var width = 2.0 * Math.pow(1 - fm, 1.15) + 0.3;
+      width *= 1 + 0.1 * Math.sin(fm * 16 - t * 0.016 + sHead * 0.012);
+      var alpha = Math.pow(1 - fm, 0.9) * 0.55 * alphaMul;
       ctx.strokeStyle = rgba(sampleStops(stops, fm), alpha);
       ctx.lineWidth = Math.max(0.35, width);
       tracePath(ctx, path, sA, sB, 7);
       ctx.stroke();
     }
 
-    // 淡出到尾段就不再画亮斑和水珠
     if (alphaMul < 0.1) return;
 
-    // 流头亮斑：白芯 + 青色外晕
+    // 流头微光：小白芯 + 淡青色外晕
     var pal = this.palette;
     var hp = pointAt(path, sHead);
-    var hg = ctx.createRadialGradient(hp[0], hp[1], 0, hp[0], hp[1], 11);
-    hg.addColorStop(0, 'rgba(255,255,255,' + (0.95 * alphaMul).toFixed(3) + ')');
-    hg.addColorStop(0.35, rgba(whiteMix(pal[0], 0.3), 0.62 * alphaMul));
+    var hg = ctx.createRadialGradient(hp[0], hp[1], 0, hp[0], hp[1], 7);
+    hg.addColorStop(0, 'rgba(255,255,255,' + (0.6 * alphaMul).toFixed(3) + ')');
+    hg.addColorStop(0.4, rgba(whiteMix(pal[0], 0.3), 0.32 * alphaMul));
     hg.addColorStop(1, rgba(pal[0], 0));
     ctx.fillStyle = hg;
     ctx.beginPath();
-    ctx.arc(hp[0], hp[1], 11, 0, TAU);
+    ctx.arc(hp[0], hp[1], 7, 0, TAU);
     ctx.fill();
-
-    // 尾迹上跟着两颗小水珠，在线框两侧微微错开
-    var beads = [
-      { f: 0.34, side: 1, r: 2.1 },
-      { f: 0.6, side: -1, r: 1.6 },
-    ];
-    for (var b = 0; b < beads.length; b++) {
-      var bd = beads[b];
-      var sb = sHead - dir * tailLen * bd.f;
-      var bp = pointAt(path, sb);
-      var ap = pointAt(path, sb + 1.5);          // 取相邻点求切向
-      var tx = ap[0] - bp[0], ty = ap[1] - bp[1];
-      var tl = Math.hypot(tx, ty) || 1;
-      var off = bd.side * (1.2 + 0.9 * Math.sin(bd.f * 20 + t * 0.02));
-      var bx = bp[0] + (-ty / tl) * off;
-      var by = bp[1] + (tx / tl) * off;
-      var br = bd.r * 3 * (1 - bd.f * 0.5);
-      var col = sampleStops(stops, bd.f);
-      var bAlpha = 0.7 * (1 - bd.f) * alphaMul;
-      var bg = ctx.createRadialGradient(bx, by, 0, bx, by, br);
-      bg.addColorStop(0, 'rgba(255,255,255,' + bAlpha.toFixed(3) + ')');
-      bg.addColorStop(0.45, rgba(col, bAlpha * 0.72));
-      bg.addColorStop(1, rgba(col, 0));
-      ctx.fillStyle = bg;
-      ctx.beginPath();
-      ctx.arc(bx, by, br, 0, TAU);
-      ctx.fill();
-    }
   };
 
   // 汇合之后：整圈线框泛光，线宽与明暗像水面一样绕着框流动，逐渐淡出
@@ -553,8 +522,8 @@
       var fb = (k + 1) / K;
       var wave = 0.5 + 0.5 * Math.sin(fa * TAU * 3 - tPhase * 0.011);
       var shimmer = 0.66 + 0.34 * Math.sin(fa * TAU * 2 - tPhase * 0.008);
-      var width = 1.2 + 2.2 * fade * (0.5 + 0.5 * wave);
-      var alpha = 0.8 * fade * shimmer;
+      var width = 0.8 + 0.9 * fade * (0.5 + 0.5 * wave);
+      var alpha = 0.32 * fade * shimmer;
       ctx.strokeStyle = rgba(sampleStops(stops, fa), alpha);
       ctx.lineWidth = Math.max(0.4, width);
       tracePath(ctx, path, fa * L, fb * L, 10);
