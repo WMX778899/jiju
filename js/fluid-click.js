@@ -4,7 +4,7 @@
  * 点击内容时，流体沿着内容原本就有的圆角线框向外延伸（细线、低亮度，不抢内容）：
  *   · 从离点击点最近的线框位置「滴落」，一分为二，沿边框顺、逆时针同时流动
  *   · 流头拖一条渐细的液态尾迹（白青 → 青 → 蓝 → 紫 → 粉），线宽微微起伏
- *   · 两股在对侧汇合后，整圈线框轻轻起伏着淡出
+ *   · 两股在对侧汇合即止，不留余波
  *   · 被点元素外若还有带线框的容器（弹窗 / 顶栏 / 统计项外框…），
  *     外圈会接着从点击位置再流一圈（比内圈更轻）—— 顺着原有布局的线框逐层延伸
  *
@@ -278,13 +278,11 @@
     this.h = 0;
     this.palette = null;
     this.stops = null;      // 流尾取色：白青 → 青 → 蓝 → 紫 → 粉
-    this.loopStops = null;  // 汇合后整圈取色：首尾相接
 
     // 低配设备：触屏 / 窄屏（与 ParticleBackground.isLowPowerDevice 同一判据）
     var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     this.lowPower = !!coarse || window.innerWidth < 768;
     this.chunks = this.lowPower ? 10 : 16;       // 流尾分段数
-    this.loopChunks = this.lowPower ? 16 : 24;   // 汇合后整圈分段数
 
     var canvas = document.createElement('canvas');
     canvas.id = 'fluidCanvas';
@@ -332,7 +330,7 @@
   /**
    * 生成一次点击的线框流体。
    * 每一层线框：流头从 s0（点击点在框上的最近位置）出发，顺、逆时针各走半圈，
-   * tMeet 毫秒后在对侧汇合；内层汇合后隔 140ms，外层线框接着流。
+   * tMeet 毫秒后在对侧汇合即止；内层汇合后隔 110ms，外层线框接着流。
    */
   FluidClickEffect.prototype.spawn = function (x, y, target) {
     var frames = collectFrames(target, this.lowPower ? 2 : 3);
@@ -342,7 +340,6 @@
       this.palette = readPalette();
       var pal = this.palette;
       this.stops = [whiteMix(pal[0], 0.6), pal[0], pal[1], pal[2], pal[3]];
-      this.loopStops = [pal[0], pal[1], pal[2], pal[3], pal[0]];
     }
 
     var now = performance.now();
@@ -368,7 +365,8 @@
 
     var limit = this.lowPower ? 2 : 4;
     if (this.items.length >= limit) this.items.shift();
-    this.items.push({ x: x, y: y, born: now, life: delay + 350, flows: flows });
+    // delay 走完最后一层时已含 tMeet + 110ms 收尾余量
+    this.items.push({ x: x, y: y, born: now, life: delay, flows: flows });
     this.start();
   };
 
@@ -409,62 +407,37 @@
     ctx.restore();
   };
 
-  // 单层线框：前段（两股流头绕框而行）→ 后段（汇合点微光 + 整圈波动淡出）
+  // 单层线框：两股流头从落点出发各自绕行半圈，到对侧汇合即止（不留余波）
   FluidClickEffect.prototype.drawFlow = function (ctx, flow, age) {
     var t = age - flow.delay;
-    if (t < 0) return;
-    var FADE = 460;
-    if (t >= flow.tMeet + FADE) return;
+    if (t < 0 || t >= flow.tMeet) return;
 
     var pal = this.palette;
     var path = flow.path;
     var tone = flow.tone;
     var s0 = flow.s0;
+    var travel = flow.v * t;
 
-    if (t < flow.tMeet) {
-      var travel = flow.v * t;
-      // 尾迹由短到长（像液滴刚落在线框上，尾巴还没被拉出来）
-      var tailLen = Math.max(10, flow.tail * (1 - Math.exp(-t / 150)));
-      for (var d = 0; d < 2; d++) {
-        var dir = d === 0 ? 1 : -1;
-        this.drawStreamer(ctx, path, s0 + dir * travel, dir, tailLen, t, tone);
-      }
-      // 滴落点微光：刚点击的 140ms 内，起点处轻轻亮一下
-      if (t < 140) {
-        var q0 = t / 140;
-        var f0 = 1 - q0;
-        var p0 = pointAt(path, s0);
-        var rr0 = 6 + 14 * easeOutCubic(q0);
-        var gg = ctx.createRadialGradient(p0[0], p0[1], 0, p0[0], p0[1], rr0);
-        gg.addColorStop(0, 'rgba(255,255,255,' + (0.4 * tone * f0 * f0).toFixed(3) + ')');
-        gg.addColorStop(0.4, rgba(pal[0], 0.22 * tone * f0 * f0));
-        gg.addColorStop(1, rgba(pal[0], 0));
-        ctx.fillStyle = gg;
-        ctx.beginPath();
-        ctx.arc(p0[0], p0[1], rr0, 0, TAU);
-        ctx.fill();
-      }
-      return;
+    // 尾迹由短到长（像液滴刚落在线框上，尾巴还没被拉出来）
+    var tailLen = Math.max(10, flow.tail * (1 - Math.exp(-t / 150)));
+    for (var d = 0; d < 2; d++) {
+      var dir = d === 0 ? 1 : -1;
+      this.drawStreamer(ctx, path, s0 + dir * travel, dir, tailLen, t, tone);
     }
 
-    // —— 两股在对侧汇合之后：整圈线框轻轻起伏着淡出 ——
-    var q = (t - flow.tMeet) / FADE;
-    var fade = Math.pow(1 - q, 1.35);
-    this.drawLoop(ctx, path, t - flow.tMeet, fade * tone);
-
-    // 汇合点一点微光
-    if (q < 0.35) {
-      var mq = q / 0.35;
-      var mf = 1 - mq;
-      var mp = pointAt(path, s0 + path.total / 2);
-      var mr = 8 + 14 * easeOutCubic(mq);
-      var mg = ctx.createRadialGradient(mp[0], mp[1], 0, mp[0], mp[1], mr);
-      mg.addColorStop(0, 'rgba(255,255,255,' + (0.45 * tone * mf * mf).toFixed(3) + ')');
-      mg.addColorStop(0.45, rgba(pal[3], 0.22 * tone * mf * mf));
-      mg.addColorStop(1, rgba(pal[3], 0));
-      ctx.fillStyle = mg;
+    // 滴落点微光：刚点击的 140ms 内，起点处轻轻亮一下
+    if (t < 140) {
+      var q0 = t / 140;
+      var f0 = 1 - q0;
+      var p0 = pointAt(path, s0);
+      var rr0 = 6 + 14 * easeOutCubic(q0);
+      var gg = ctx.createRadialGradient(p0[0], p0[1], 0, p0[0], p0[1], rr0);
+      gg.addColorStop(0, 'rgba(255,255,255,' + (0.4 * tone * f0 * f0).toFixed(3) + ')');
+      gg.addColorStop(0.4, rgba(pal[0], 0.22 * tone * f0 * f0));
+      gg.addColorStop(1, rgba(pal[0], 0));
+      ctx.fillStyle = gg;
       ctx.beginPath();
-      ctx.arc(mp[0], mp[1], mr, 0, TAU);
+      ctx.arc(p0[0], p0[1], rr0, 0, TAU);
       ctx.fill();
     }
   };
@@ -507,28 +480,6 @@
     ctx.beginPath();
     ctx.arc(hp[0], hp[1], 7, 0, TAU);
     ctx.fill();
-  };
-
-  // 汇合之后：整圈线框泛光，线宽与明暗像水面一样绕着框流动，逐渐淡出
-  FluidClickEffect.prototype.drawLoop = function (ctx, path, tPhase, fade) {
-    var stops = this.loopStops;
-    var K = this.loopChunks;
-    var L = path.total;
-    ctx.lineCap = 'butt';
-    ctx.lineJoin = 'round';
-
-    for (var k = 0; k < K; k++) {
-      var fa = k / K;
-      var fb = (k + 1) / K;
-      var wave = 0.5 + 0.5 * Math.sin(fa * TAU * 3 - tPhase * 0.011);
-      var shimmer = 0.66 + 0.34 * Math.sin(fa * TAU * 2 - tPhase * 0.008);
-      var width = 0.8 + 0.9 * fade * (0.5 + 0.5 * wave);
-      var alpha = 0.32 * fade * shimmer;
-      ctx.strokeStyle = rgba(sampleStops(stops, fa), alpha);
-      ctx.lineWidth = Math.max(0.4, width);
-      tracePath(ctx, path, fa * L, fb * L, 10);
-      ctx.stroke();
-    }
   };
 
   function init() {
