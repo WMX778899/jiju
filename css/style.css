@@ -4105,6 +4105,23 @@ body.theme-blue .fd-option.fd-selected::before {
   box-shadow: 0 0 12px rgba(103, 232, 249, 0.5);
 }
 
+/* ============================================================
+   点击流体涟漪（js/fluid-click.js）
+   ------------------------------------------------------------
+   画布由脚本创建后追加到 body，固定在视口最上层；
+   pointer-events:none 保证不挡任何点击 / 悬停 / 滚动。
+   配色与动画全在脚本里决定（读主题变量、跟随 prefers-reduced-motion）。
+   ============================================================ */
+#fluidCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 9999;
+  pointer-events: none;
+}
+
 /* 减少动态：虹彩保留静态配色，动画全停 */
 @media (prefers-reduced-motion: reduce) {
   body.theme-blue .header-title,
