@@ -319,7 +319,7 @@
     this.items.length = 0;
   };
 
-  // 立即停止并清空画布（编辑面板关闭时调用，包含 Esc / 保存 / 下拉关闭等路径）
+  // 立即停止并清空画布（添加 / 编辑面板关闭时调用，包含 Esc / 保存 / 下拉关闭等路径）
   FluidClickEffect.prototype.clear = function () {
     this.items.length = 0;
     if (this.raf) {
@@ -341,12 +341,12 @@
       var card = e.target.closest('.card');
       if (card && !e.target.closest('.card-delete-btn')) return;
 
-      // 关闭「编辑番剧」的入口：右上角 X、取消、保存，以及移动端标题栏拖拽。
+      // 关闭「添加 / 编辑番剧」的入口：右上角 X、取消、保存，以及移动端标题栏拖拽。
       // 立即停掉本面板残留的流体，关闭后不再留下流光。
-      var editingModal = e.target.closest('#formModal.is-editing');
-      if (editingModal) {
+      var formModal = e.target.closest('#formModal');
+      if (formModal) {
         var closing = e.target.closest('.modal-close, #formCancel, #formSubmit, .modal-header');
-        if (closing || e.target === editingModal) {
+        if (closing || e.target === formModal) {
           this.clear();
           return;
         }
