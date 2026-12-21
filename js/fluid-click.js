@@ -319,6 +319,17 @@
     this.items.length = 0;
   };
 
+  // 立即停止并清空画布（编辑面板关闭时调用，包含 Esc / 保存 / 下拉关闭等路径）
+  FluidClickEffect.prototype.clear = function () {
+    this.items.length = 0;
+    if (this.raf) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.ctx.clearRect(0, 0, this.w, this.h);
+  };
+
   FluidClickEffect.prototype.handlePointerDown = function (e) {
     if (reducedMotion && reducedMotion.matches) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;   // 只响应左键，右键 / 中键不出效果
@@ -329,6 +340,17 @@
     if (e.target && e.target.closest) {
       var card = e.target.closest('.card');
       if (card && !e.target.closest('.card-delete-btn')) return;
+
+      // 关闭「编辑番剧」的入口：右上角 X、取消、保存，以及移动端标题栏拖拽。
+      // 立即停掉本面板残留的流体，关闭后不再留下流光。
+      var editingModal = e.target.closest('#formModal.is-editing');
+      if (editingModal) {
+        var closing = e.target.closest('.modal-close, #formCancel, #formSubmit, .modal-header');
+        if (closing || e.target === editingModal) {
+          this.clear();
+          return;
+        }
+      }
     }
     this.spawn(e.clientX, e.clientY, e.target);
   };

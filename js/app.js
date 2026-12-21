@@ -638,8 +638,11 @@ class AniListApp {
 
   // ===== 关闭模态框 =====
   closeModal(el) {
+    const closingEditor = el === this.formModal && el.classList.contains('is-editing');
     el.classList.remove('open');
     if (el === this.formModal) el.classList.remove('is-editing');
+    // 编辑面板关闭后不保留任何残余流光；其它面板与点击效果不变。
+    if (closingEditor && window.__fluidClick) window.__fluidClick.clear();
     unlockBodyScroll();
   }
 
