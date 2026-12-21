@@ -4132,6 +4132,12 @@ body.theme-blue .fd-option.fd-selected::before {
   opacity: 1;
 }
 
+/* 「编辑番剧」面板不显示循环边框流光；其它面板与点击效果不变。 */
+.modal-overlay.is-editing .modal-content::before {
+  display: none;
+  animation: none;
+}
+
 /* 减少动态：虹彩保留静态配色，动画全停 */
 @media (prefers-reduced-motion: reduce) {
   body.theme-blue .header-title,

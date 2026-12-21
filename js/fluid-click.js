@@ -324,6 +324,12 @@
     if (e.pointerType === 'mouse' && e.button !== 0) return;   // 只响应左键，右键 / 中键不出效果
     if (typeof e.clientX !== 'number' || typeof e.clientY !== 'number') return;
     if (e.clientX < 0 || e.clientY < 0 || e.clientX > this.w || e.clientY > this.h) return;
+    // 点击卡片正文会打开「编辑番剧」：这条链路不播放流光。
+    // 删除按钮仍走原有流体；统计、搜索、顶栏、表单等其它点击均不变。
+    if (e.target && e.target.closest) {
+      var card = e.target.closest('.card');
+      if (card && !e.target.closest('.card-delete-btn')) return;
+    }
     this.spawn(e.clientX, e.clientY, e.target);
   };
 
