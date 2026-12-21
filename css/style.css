@@ -882,9 +882,9 @@ body {
 
 .modal-overlay.open {
   display: flex;
-  /* 背景轻淡入，配合面板「从点击处生长」的展开（app.js expandFrom）。
-     .closing 在其后声明：下拉关闭时 fadeOut 覆盖本动画 */
-  animation: overlayIn 0.28s ease;
+  /* 遮罩与面板从首帧直接可见。旧实现用 opacity:0 起播 overlayIn，
+     展开动画又压低面板透明度，点击瞬间像整页内容消失。 */
+  animation: none;
 }
 
 @keyframes overlayIn {
@@ -3102,8 +3102,8 @@ body {
 /* ============================================================
    弹窗「从点击处生长」的点缀元素（配合 app.js 的 expandFrom）
    ① 触发处绽开的光晕 + 星尘（.bloom-sparks，JS 生成、1s 后自删）
-   ② 展开期间（.modal-overlay.bloom）面板内容按 DOM 顺序
-      错落上浮：透明度 + 轻微位移 + 模糊渐显，延迟由 JS 写入
+   ② 展开期间（.modal-overlay.bloom）面板内容做极轻微上浮；
+      标题、字段、按钮从首帧起 opacity 始终为 1，不做透明渐显。
    都是一次性动画，结束后不残留任何内联样式
    ============================================================ */
 .bloom-sparks {
@@ -3152,8 +3152,8 @@ body {
 }
 
 @keyframes bloomRise {
-  from { opacity: 0; transform: translateY(14px); filter: blur(5px); }
-  to   { opacity: 1; transform: translateY(0); filter: blur(0); }
+  from { opacity: 1; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* ============================================================
@@ -3176,7 +3176,7 @@ body {
 }
 
 @keyframes bloomRiseLite {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 1; transform: translateY(4px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
@@ -4120,6 +4120,16 @@ body.theme-blue .fd-option.fd-selected::before {
   display: block;
   z-index: 9999;
   pointer-events: none;
+  background: transparent;
+  opacity: 1;
+  isolation: isolate;
+}
+
+/* 后续重绘不再让整批卡片从透明状态重播；
+   删除中的卡片除外，仍保留 cardRemove 动画。 */
+.list-container.is-rendered .card:not(.removing) {
+  animation: none;
+  opacity: 1;
 }
 
 /* 减少动态：虹彩保留静态配色，动画全停 */

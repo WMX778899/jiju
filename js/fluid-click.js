@@ -402,7 +402,8 @@
     var age = now - it.born;
     if (age < 0) age = 0;
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
+    // 普通透明叠加：只画细线本身，不与页面做增亮混合，也不改动页面可见性。
+    ctx.globalCompositeOperation = 'source-over';
     for (var i = 0; i < it.flows.length; i++) this.drawFlow(ctx, it.flows[i], age);
     ctx.restore();
   };
