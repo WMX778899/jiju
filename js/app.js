@@ -262,8 +262,7 @@ function enableSheetDismiss(modal, onClose) {
 let expandToken = 0;
 
 // mode: 'origin' —— 面板首帧映射到触发元素矩形再生长回去（编辑卡片/删除/云同步）
-//       'center' —— 原位轻微缩放凝聚（添加番剧：来源只是角落里的小按钮，映射过去没有意义）
-// 两种模式都不改变面板或字段的透明度，内容全程可见。
+//       'center' —— 原位缩放凝聚 + 淡入（添加番剧：来源只是角落里的小按钮，映射过去没有意义）
 function expandFrom(modal, origin, mode) {
   mode = mode || 'origin';
   const content = modal.querySelector('.modal-content');
@@ -278,7 +277,8 @@ function expandFrom(modal, origin, mode) {
   // 首帧前就位：关掉过渡（防移动端样式表里的 transform 过渡抢先），锁住起始态
   content.style.transition = 'none';
   if (mode === 'center') {
-    content.style.transform = 'scale(0.96)';
+    content.style.transform = 'scale(0.88)';
+    content.style.opacity = '0';
   } else {
     const o = origin.getBoundingClientRect();
     if (!o.width || !o.height) return;
@@ -290,26 +290,25 @@ function expandFrom(modal, origin, mode) {
     // 触发处绽开光晕与星尘（插在面板之下、遮罩之上，随面板长大被渐渐覆盖）
     spawnBloomSparks(modal, o);
     content.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+    content.style.opacity = '0.3';
   }
-  // 面板从首帧起保持完全不透明：位移动画不再夹带透明度变化，
-  // 避免点击后先出现一块空白，让流体看起来像把内容盖掉了。
-  content.style.opacity = '1';
   void content.offsetWidth;
 
   // 释放到自然位置；origin 模式用过冲曲线（长出时略越终态再柔收），
   // center 模式用干净缓出（凝聚到位，与「生长」区分开）
   content.style.transition = mode === 'center'
-    ? 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)'
-    : 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)';
+    ? 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease'
+    : 'transform 0.45s cubic-bezier(0.34, 1.3, 0.64, 1), opacity 0.3s ease';
   content.style.transform = '';
+  content.style.opacity = '';
 
-  // 内容只做极轻微上浮，不做透明渐显：标题、字段、按钮全程可读
+  // 内容错落浮现：.bloom 态让标题栏/字段/按钮按 DOM 顺序依次上浮，延迟逐个写入
   modal.classList.add('bloom');
   const parts = content.querySelectorAll(
     '.modal-header, .anime-form > .form-group, .anime-form > .form-row, ' +
     '.anime-form > .form-actions, .anime-form > .github-actions, .anime-form > .github-status, .delete-body'
   );
-  parts.forEach((el) => { el.style.animationDelay = '0s'; });
+  parts.forEach((el, i) => { el.style.animationDelay = (0.1 + i * 0.06).toFixed(2) + 's'; });
 
   // 结束后清掉内联过渡与错落态，交还样式表；token 防止快速开关时旧定时器清掉新动画
   const token = ++expandToken;
@@ -444,7 +443,6 @@ class AniListApp {
     this.currentSort = 'default';
     this.searchQuery = '';
     this.prevStats = { all: 0, watching: 0, want_to_watch: 0, completed: 0 };
-    this.hasRendered = false;
     /** 待撤销的删除记录 { id -> entryData } */
     this.pendingDeletes = {};
 
@@ -638,11 +636,8 @@ class AniListApp {
 
   // ===== 关闭模态框 =====
   closeModal(el) {
-    const closingForm = el === this.formModal;
     el.classList.remove('open');
-    if (closingForm) el.classList.remove('is-editing');
-    // 添加 / 编辑面板关闭后都不保留残余流光；其它面板与点击效果不变。
-    if (closingForm && window.__fluidClick) window.__fluidClick.clear();
+    if (el === this.formModal) el.classList.remove('is-editing');
     unlockBodyScroll();
   }
 
@@ -760,11 +755,6 @@ class AniListApp {
 
   // ===== 渲染 =====
   render() {
-
-    // 首次加载保留入场动画；后续由点击/筛选/同步触发的重绘直接显示，
-    // 不让整批卡片再次从 opacity:0 开始，避免内容在流体出现时短暂消失。
-    this.listContainer.classList.toggle('is-rendered', this.hasRendered === true);
-    this.hasRendered = true;
 
     // 获取并筛选数据（搜索词应用于当前模块）
     const query = this.searchQuery;
