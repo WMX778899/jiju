@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T11:00:20.844Z",
+  "updatedAt": "2026-12-26T11:22:05.648Z",
   "entries": [
     {
       "id": "mslcnjhsw5476c",
@@ -327,6 +327,14 @@
       "status": "want_to_watch",
       "rating": 0,
       "createdAt": "2026-12-21T01:31:15.568Z"
+    },
+    {
+      "id": "my4bxrqz7f2v9r",
+      "title": "Re:从零开始的异世界生活",
+      "type": "anime",
+      "status": "want_to_watch",
+      "rating": 0,
+      "createdAt": "2026-12-26T11:22:05.627Z"
     }
   ]
 }
