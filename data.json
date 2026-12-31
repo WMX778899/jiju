@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T13:14:21.928Z",
+  "updatedAt": "2026-12-31T01:58:17.833Z",
   "entries": [
     {
       "id": "mslcnjhsw5476c",
@@ -326,6 +326,14 @@
       "status": "want_to_watch",
       "rating": 0,
       "createdAt": "2026-12-26T11:22:05.627Z"
+    },
+    {
+      "id": "myawzzd5d4c6eo",
+      "title": "侦探已死第二季",
+      "type": "anime",
+      "status": "want_to_watch",
+      "rating": 0,
+      "createdAt": "2026-12-31T01:58:17.801Z"
     }
   ]
 }
